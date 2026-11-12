@@ -62,8 +62,8 @@ export default function FileUploader() {
         }
       } catch {}
     }
-    const onExpired = (_e: MessageEvent) => {
-      setExpired(true)
+    const onExpired = (e: MessageEvent) => {
+      try { if (JSON.parse(e.data).action === 'expired') setExpired(true) } catch {}
     }
     es.addEventListener('files', onFiles as any)
     es.addEventListener('session', onExpired as any)

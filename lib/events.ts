@@ -11,7 +11,7 @@ if (!g.__sharepaste_events) {
 export type ShareEvent =
   | { name: 'text'; data: { text: string } }
   | { name: 'files'; data: { files: any[] } }
-  | { name: 'session'; data: { action: 'expired' } }
+  | { name: 'session'; data: { action: 'expired' } | { action: 'extended'; expiresAt: number } }
 
 export function getEventBus(): EventEmitter {
   return g.__sharepaste_events as EventEmitter

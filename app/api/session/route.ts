@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { createSessionOrThrow, createSessionTrusted, deactivateExpiredSession, getActiveSession, getOrNullSession, clearFilesLocalArtifacts, deactivateSessionNow } from '@/lib/store'
+import { createSessionOrThrow, createSessionTrusted, deactivateExpiredSession, getActiveSession, getOrNullSession, clearFilesLocalArtifacts, deactivateSessionNow, extendSession } from '@/lib/store'
 import crypto from 'node:crypto'
 
 export const runtime = 'nodejs'
@@ -103,6 +103,16 @@ export async function POST(req: Request) {
   } catch (e: any) {
     const status = e?.status || 400
     return NextResponse.json({ error: e?.message || 'Failed to create session' }, { status })
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    const body = await req.json()
+    const session = extendSession(String(body?.sessionId || ''))
+    return NextResponse.json({ expiresAt: session.expiresAt })
+  } catch (e: any) {
+    return NextResponse.json({ error: e?.message || 'Failed to extend session' }, { status: e?.status || 400 })
   }
 }
 

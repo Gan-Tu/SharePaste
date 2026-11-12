@@ -45,7 +45,7 @@ export default function Page() {
       <div className="mb-6 px-4 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3 lg:gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold text-slate-900">Share instantly across devices</h1>
-          <p className="text-slate-600 mt-1">One active session at a time. Expires after 10 minutes.</p>
+          <p className="text-slate-600 mt-1">One active session at a time. Extend it before it expires.</p>
         </div>
         <div className="mt-2 lg:mt-0 w-full lg:w-auto">
           <SessionStatus onRequireCreate={() => setShowCreate(true)} />

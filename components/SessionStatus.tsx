@@ -6,6 +6,9 @@ export function SessionStatus(props: { onRequireCreate: () => void }) {
   const [active, setActive] = useState(false)
   const [remaining, setRemaining] = useState<number | null>(null)
   const [deactivating, setDeactivating] = useState(false)
+  const [extending, setExtending] = useState(false)
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let mounted = true
@@ -16,6 +19,7 @@ export function SessionStatus(props: { onRequireCreate: () => void }) {
         const data = await res.json()
         if (!mounted) return
         setActive(Boolean(data.active))
+        setSessionId(data.sessionId ?? null)
         setRemaining(data.remainingSeconds ?? null)
       } catch {
         setActive(false)
@@ -27,9 +31,17 @@ export function SessionStatus(props: { onRequireCreate: () => void }) {
     const t = setInterval(load, 10_000)
     // Also subscribe to session SSE to reflect immediate expiry
     const es = new EventSource('/api/events')
-    const onExpired = (_e: MessageEvent) => {
-      setActive(false)
-      setRemaining(0)
+    const onExpired = (e: MessageEvent) => {
+      try {
+        const data = JSON.parse(e.data)
+        if (data.action === 'expired') {
+          setActive(false)
+          setRemaining(0)
+        } else if (data.action === 'extended') {
+          setActive(true)
+          setRemaining(Math.max(0, Math.ceil((data.expiresAt - Date.now()) / 1000)))
+        }
+      } catch {}
     }
     es.addEventListener('session', onExpired as any)
     return () => {
@@ -70,6 +82,28 @@ export function SessionStatus(props: { onRequireCreate: () => void }) {
       <span className="inline-flex h-2 w-2 rounded-full bg-emerald-500"/>
       <span className="text-slate-700">Active session</span>
       {remaining !== null && <span className="text-slate-500 whitespace-nowrap">• Expires in {remaining}s</span>}
+      <button
+        className="btn-secondary cursor-pointer shrink-0 disabled:opacity-60"
+        disabled={extending || !sessionId}
+        onClick={async () => {
+          setExtending(true)
+          setError(null)
+          try {
+            const res = await fetch('/api/session', {
+              method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ sessionId }),
+            })
+            const data = await res.json()
+            if (!res.ok) throw new Error(data.error || 'Failed to extend session')
+            setRemaining(Math.max(0, Math.ceil((data.expiresAt - Date.now()) / 1000)))
+          } catch (e: any) {
+            setError(e.message || 'Failed to extend session')
+          } finally {
+            setExtending(false)
+          }
+        }}
+      >{extending ? 'Extending…' : 'Extend session'}</button>
+      {error && <span role="alert" className="text-red-600">{error}</span>}
       <button
         className={`btn-danger ${deactivating ? 'opacity-60 pointer-events-none' : ''} shrink-0`}
         onClick={async () => {

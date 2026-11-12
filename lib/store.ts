@@ -107,6 +107,19 @@ export function createSessionTrusted(): Session {
   return currentSession
 }
 
+export function extendSession(sessionId: string): Session {
+  const session = getActiveSession()
+  if (!session || session.id !== sessionId) {
+    const error: any = new Error('This session is no longer active')
+    error.status = 410
+    throw error
+  }
+  const ttlMinutes = parseInt(process.env.SESSION_TTL_MINUTES || '10', 10)
+  session.expiresAt += ttlMinutes * 60_000
+  emitEvent({ name: 'session', data: { action: 'extended', expiresAt: session.expiresAt } })
+  return session
+}
+
 export async function deactivateExpiredSession() {
   syncFromGlobal()
   if (currentSession && now() >= currentSession.expiresAt) {
