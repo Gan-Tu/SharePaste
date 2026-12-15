@@ -10,9 +10,9 @@ function computeRememberToken() {
   return crypto.createHash('sha256').update(`sharepaste:v1:${pass}`).digest('hex')
 }
 
-function isRememberCookieValid(): boolean {
+async function isRememberCookieValid(): Promise<boolean> {
   try {
-    const c = cookies()
+    const c = await cookies()
     const token = c.get('sp_remember')?.value || ''
     return token.length > 0 && token === computeRememberToken()
   } catch {
@@ -34,7 +34,7 @@ export async function GET() {
     })
   }
   // If no active session but a valid remember cookie exists, create a new trusted session automatically
-  if (isRememberCookieValid()) {
+  if (await isRememberCookieValid()) {
     await clearFilesLocalArtifacts()
     const s = createSessionTrusted()
     const remaining = Math.max(0, Math.floor((s.expiresAt - Date.now()) / 1000))
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
     let s = null as any
     if (passcode) {
       s = createSessionOrThrow(passcode)
-    } else if (isRememberCookieValid()) {
+    } else if (await isRememberCookieValid()) {
       s = createSessionTrusted()
     } else {
       const e: any = new Error('Invalid passcode')

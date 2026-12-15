@@ -5,9 +5,9 @@ import fs from 'node:fs/promises'
 
 export const runtime = 'nodejs'
 
-export async function GET(_: Request, ctx: { params: { id: string } }) {
+export async function GET(_: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    const file = getFileById(ctx.params.id)
+    const file = getFileById((await ctx.params).id)
     if (!file) return NextResponse.json({ error: 'Not found or expired' }, { status: 404 })
     const disposition = `attachment; filename="${file.originalName.replaceAll('"', '')}"`
     if (file.storage === 'gcs') {
@@ -31,10 +31,10 @@ export async function GET(_: Request, ctx: { params: { id: string } }) {
   }
 }
 
-export async function DELETE(_: Request, ctx: { params: { id: string } }) {
+export async function DELETE(_: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     ensureActiveSession()
-    const file = getFileById(ctx.params.id)
+    const file = getFileById((await ctx.params).id)
     if (!file) return NextResponse.json({ error: 'Not found or expired' }, { status: 404 })
     if (file.storage === 'local' && file.localPath) {
       try { await fs.unlink(file.localPath) } catch {}
